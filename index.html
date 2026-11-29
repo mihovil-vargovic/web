@@ -340,7 +340,7 @@
   .row-icons svg { display: block; }
   .links.projects a:hover .row-icons,
   .links.projects a:focus-visible .row-icons { opacity: 1; transform: none; }
-  .row-sub { font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
+  .row-sub { font-size: 14px; line-height: 1.45; color: var(--muted); }
 
   /* Coming-soon tile: same shape as the others but inert and dimmed */
   .links a.disabled { opacity: 0.45; cursor: not-allowed; }
@@ -465,6 +465,55 @@
       0 8px 18px -6px rgba(15, 23, 42, 0.16);
   }
   .car-item .stk-img { pointer-events: none; }
+  .car-item { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+
+  /* a carousel photo tapped to enlarge: fills the screen over a page-coloured veil */
+  .car-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) 0%, transparent);
+    transition: background-color 300ms ease;
+    cursor: zoom-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .car-veil[data-on] { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+  .car-big {
+    /* taller than the row's square, so the phone in it can be bigger */
+    width: calc(100vw - 32px);
+    height: min(calc(100dvh - 150px), calc((100vw - 32px) * 1.5));
+    border-radius: 18px;
+    overflow: hidden;
+    background: #f4f4f4;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 16px 40px -12px rgba(15, 23, 42, 0.25);
+    transform-origin: center;
+    transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .car-stage { display: flex; flex-direction: column; }
+  /* same as the desktop title (.stk-cap): 14px, 18px under the photo, inset 4px, fades in after it lands */
+  .car-cap {
+    margin: 18px 4px 0;
+    min-height: 1.4em;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text);
+    pointer-events: none;
+    user-select: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .car-cap[data-on] { opacity: 1; transition: opacity 300ms ease 350ms; }
+  /* fills the card's height (the sides are only background) and is drawn
+     a little larger again: MOCK in card-stack.js must match this scale */
+  .car-big .stk-img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
+  .car-x { position: fixed; top: 16px; right: 16px; width: 32px; height: 32px; }
+  .car-x[data-on] { transition: opacity 250ms ease 200ms, transform 150ms ease; }
+  @media (prefers-reduced-motion: reduce) {
+    .car-big { transition: none; }
+  }
 
   .stk {
     z-index: 2;
@@ -1008,7 +1057,7 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (win.classList.contains('zoom')) zoom(false); else set(false); } });
     })();
   </script>
-  <script src="card-stack.js?v=9"></script>
+  <script src="card-stack.js?v=15"></script>
   <script>CardStack(document.getElementById('card-stack'));</script>
 </body>
 </html>

@@ -320,13 +320,15 @@
 
   /* a mockup on each card, counted from the TOP of the pile, so the
      first is the front card at every count */
+  /* bg: a light tint of each screen's main colour, shown behind the phone
+     only when a photo is enlarged on a phone (the images are transparent around it) */
   var PHOTOS = [
-    { src: "images/rln.webp", alt: "Mobile stories feed with a create-new sheet", title: "RealPlayer from RealNetworks" },
-    { src: "images/kwi.webp", alt: "Mobile flight search screen on kiwi.com", title: "Kiwi.com" },
-    { src: "images/gmbld.webp", alt: "Mobile app screen with a greeting, daily check-in and goal cards", title: "In progress" },
-    { src: "images/kwi-1.webp", alt: "Mobile activity screen with a ring chart of hours by category", title: "Cleverest" },
-    { src: "images/clvrlst.webp", alt: "Mobile mood picker screen with a smiling bowl", title: "Cleverest" },
-    { src: "images/opl.webp", alt: "Mobile car financing offer screen", title: "Opel Autobörse" },
+    { src: "images/rln.webp", bg: "#f5ede6", alt: "Mobile stories feed with a create-new sheet", title: "RealPlayer from RealNetworks" },
+    { src: "images/kwi.webp", bg: "#e5f5f3", alt: "Mobile flight search screen on kiwi.com", title: "Kiwi.com" },
+    { src: "images/gmbld.webp", bg: "#f3e7ed", alt: "Mobile app screen with a greeting, daily check-in and goal cards", title: "In progress" },
+    { src: "images/kwi-1.webp", bg: "#e3f4f7", alt: "Mobile activity screen with a ring chart of hours by category", title: "Cleverest" },
+    { src: "images/clvrlst.webp", bg: "#e3f3f7", alt: "Mobile mood picker screen with a smiling bowl", title: "Cleverest" },
+    { src: "images/opl.webp", bg: "#f7f4e3", alt: "Mobile car financing offer screen", title: "Opel Autobörse" },
   ];
 
   /* ── a card taken out to look at ───────────────────────────
@@ -357,10 +359,12 @@
     return e;
   }
 
-  function image(photo) {
+  /* tinted: the phone's enlarged view puts the screen's own colour behind the phone */
+  function image(photo, tinted) {
     var img = el("img", "stk-img");
     img.src = photo.src;
     img.alt = "";
+    if (tinted && photo.bg) img.style.backgroundColor = photo.bg;
     img.draggable = false;
     img.decoding = "async";
     return img;
@@ -975,9 +979,93 @@
       img.alt = p.alt;
       img.loading = "lazy";
       item.appendChild(img);
+      item.setAttribute("role", "button");
+      item.setAttribute("tabindex", "0");
+      item.setAttribute("aria-label", p.alt + ". Tap to enlarge");
+      /* click, not pointerdown: a swipe that scrolls the row fires no click */
+      item.addEventListener("click", function () { enlarge(item, p); });
+      item.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enlarge(item, p); }
+      });
       track.appendChild(item);
     });
     host.appendChild(track);
+
+    /* ── a photo tapped to look at ─────────────────────────────
+       It grows from where it sits in the row to as large as the
+       screen allows, over a veil of the page colour. A tap
+       anywhere, the × or Esc sends it back to its place. */
+    var shown = null;
+    /* one even scale, so the tall card never stretches the photo on
+       its way: the photo's height in the row matches its height in the
+       card (it fills the card's height, enlarged by MOCK in CSS) */
+    var MOCK = 1.1;
+    function rectFor(from, to) {
+      var k = from.height / (to.height * MOCK);
+      var dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      var dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      return "translate(" + dx + "px, " + dy + "px) scale(" + k + ")";
+    }
+    function enlarge(item, photo) {
+      if (shown) return;
+      var veil = el("div", "car-veil");
+      var big = el("div", "car-big");
+      big.setAttribute("role", "img");
+      big.setAttribute("aria-label", photo.alt);
+      big.appendChild(image(photo, true));
+      var x = el("button", "stk-x car-x");
+      x.type = "button";
+      x.setAttribute("aria-label", "Close");
+      x.innerHTML =
+        '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+      /* the project's name under the photo, as on desktop */
+      var stage = el("div", "car-stage");
+      var cap = el("div", "car-cap");
+      cap.textContent = photo.title || "";
+      cap.setAttribute("aria-hidden", "true");
+      stage.appendChild(big);
+      stage.appendChild(cap);
+      veil.appendChild(stage);
+      veil.appendChild(x);
+      document.body.appendChild(veil);
+
+      var from = item.getBoundingClientRect();
+      var to = big.getBoundingClientRect();
+      big.style.transition = "none";
+      big.style.transform = rectFor(from, to);
+      item.style.visibility = "hidden";
+      big.offsetWidth; /* commit the start pose before animating */
+      big.style.transition = "";
+      big.style.transform = "";
+      veil.setAttribute("data-on", "");
+      x.setAttribute("data-on", "");
+      if (cap.textContent) cap.setAttribute("data-on", "");
+
+      function onKey(e) { if (e.key === "Escape") close(); }
+      function close() {
+        if (!shown) return;
+        shown = null;
+        document.removeEventListener("keydown", onKey);
+        veil.removeAttribute("data-on");
+        x.removeAttribute("data-on");
+        cap.removeAttribute("data-on");
+        big.style.transform = rectFor(item.getBoundingClientRect(), big.getBoundingClientRect());
+        var done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          item.style.visibility = "";
+          veil.remove();
+          item.focus({ preventScroll: true });
+        }
+        big.addEventListener("transitionend", finish);
+        setTimeout(finish, 450);
+      }
+      shown = close;
+      veil.addEventListener("click", close);
+      document.addEventListener("keydown", onKey);
+      x.focus({ preventScroll: true });
+    }
     /* start on a middle photograph, not the first */
     function centre() {
       var item = track.children[Math.floor(PHOTOS.length / 2)];
@@ -986,7 +1074,7 @@
     }
     centre();
     requestAnimationFrame(centre);
-    return function () { track.remove(); };
+    return function () { if (shown) shown(); track.remove(); };
   }
 
   /* host: an empty block element. A phone gets a smaller fan (see
