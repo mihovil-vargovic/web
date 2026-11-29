@@ -996,19 +996,68 @@
        screen allows, over a veil of the page colour. A tap
        anywhere, the × or Esc sends it back to its place. */
     var shown = null;
-    /* one even scale, so the tall card never stretches the photo on
-       its way: the photo's height in the row matches its height in the
-       card (it fills the card's height, enlarged by MOCK in CSS) */
+    /* ── the flight between the row and the enlarged card ──────
+       A stand-in flies between the two. It moves only by transform
+       and opacity, and its outline is a clip-path, so the browser
+       never re-lays out the page mid-flight and the whole thing
+       runs on the compositor.
+       The photos are square. In the row a photo fills a 320px square.
+       In the tall card it fills the card's height (cover, so the
+       sides are cropped) and is drawn MOCK times larger again (CSS).
+       So the stand-in is one square the size of the photo at the big
+       pose. At the row pose it is scaled down to the row square and
+       left unclipped. At the big pose it is clipped to the card and
+       the photo inside is scaled by MOCK. Both ends match their real
+       element pixel for pixel, so swapping them shows no jump.
+       Each end's shadow is its own layer, and the two cross-fade. */
     var MOCK = 1.1;
-    function rectFor(from, to) {
-      var k = from.height / (to.height * MOCK);
-      var dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      var dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      return "translate(" + dx + "px, " + dy + "px) scale(" + k + ")";
+    function centreOf(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    function flight(photo, from, to) {
+      var S = Math.max(to.width, to.height);
+      var c = centreOf(to), f = centreOf(from);
+      var wrap = el("div", "car-fly");
+      var shA = el("div", "car-fly-sh car-fly-sh-row");
+      var shB = el("div", "car-fly-sh car-fly-sh-big");
+      var card = el("div", "car-fly-card");
+      var tint = el("div", "car-fly-tint");
+      if (photo.bg) tint.style.backgroundColor = photo.bg;
+      var img = image(photo);
+      img.className = "stk-img car-fly-img";
+      card.appendChild(tint);
+      card.appendChild(img);
+      wrap.appendChild(shA);
+      wrap.appendChild(shB);
+      wrap.appendChild(card);
+      function box(e, r) {
+        e.style.left = r.left + "px"; e.style.top = r.top + "px";
+        e.style.width = r.width + "px"; e.style.height = r.height + "px";
+      }
+      box(card, { left: c.x - S / 2, top: c.y - S / 2, width: S, height: S });
+      box(shA, from);
+      box(shB, to);
+      var k = from.width / S;
+      var toRow = "translate(" + (f.x - c.x) + "px," + (f.y - c.y) + "px) scale(" + k + ")";
+      var toBig = "translate(" + (c.x - f.x) + "px," + (c.y - f.y) + "px) scale(" +
+        to.width / from.width + "," + to.height / from.height + ")";
+      var clipBig = "inset(" + (S - to.height) / 2 + "px " + (S - to.width) / 2 + "px round 18px)";
+      var clipRow = "inset(0px 0px round " + 14 / k + "px)";
+      function pose(big) {
+        card.style.transform = big ? "none" : toRow;
+        card.style.clipPath = card.style.webkitClipPath = big ? clipBig : clipRow;
+        img.style.transform = big ? "scale(" + MOCK + ")" : "none";
+        tint.style.opacity = big ? 1 : 0;
+        shA.style.transform = big ? toBig : "none";
+        shA.style.opacity = big ? 0 : 1;
+        shB.style.transform = big ? "none" : toRow.replace(/scale\(.*\)/, "scale(" + from.width / to.width + "," + from.height / to.height + ")");
+        shB.style.opacity = big ? 1 : 0;
+      }
+      document.body.appendChild(wrap);
+      return { el: wrap, card: card, pose: pose };
     }
     function enlarge(item, photo) {
       if (shown) return;
       var veil = el("div", "car-veil");
+      var dim = el("div", "car-dim");
       var big = el("div", "car-big");
       big.setAttribute("role", "img");
       big.setAttribute("aria-label", photo.alt);
@@ -1025,41 +1074,59 @@
       cap.setAttribute("aria-hidden", "true");
       stage.appendChild(big);
       stage.appendChild(cap);
+      veil.appendChild(dim);
       veil.appendChild(stage);
       veil.appendChild(x);
       document.body.appendChild(veil);
 
-      var from = item.getBoundingClientRect();
+      /* the big card waits hidden in its place while the stand-in flies there */
       var to = big.getBoundingClientRect();
-      big.style.transition = "none";
-      big.style.transform = rectFor(from, to);
+      var fly = flight(photo, item.getBoundingClientRect(), to);
+      big.style.visibility = "hidden";
       item.style.visibility = "hidden";
-      big.offsetWidth; /* commit the start pose before animating */
-      big.style.transition = "";
-      big.style.transform = "";
-      veil.setAttribute("data-on", "");
-      x.setAttribute("data-on", "");
-      if (cap.textContent) cap.setAttribute("data-on", "");
+      fly.pose(false);
+      fly.el.offsetWidth; /* commit the start pose before animating */
+      requestAnimationFrame(function () {
+        if (!fly) return;
+        fly.el.setAttribute("data-on", "");
+        fly.pose(true);
+        veil.setAttribute("data-on", "");
+        x.setAttribute("data-on", "");
+        if (cap.textContent) cap.setAttribute("data-on", "");
+      });
+      var landed = setTimeout(land, 460);
+      function land() {
+        if (!fly || !shown) return;
+        big.style.visibility = "";
+        fly.el.remove();
+        fly = null;
+      }
 
       function onKey(e) { if (e.key === "Escape") close(); }
       function close() {
         if (!shown) return;
         shown = null;
+        clearTimeout(landed);
         document.removeEventListener("keydown", onKey);
+        /* still on its way in: turn the same flight around, from wherever it is */
+        if (!fly) {
+          fly = flight(photo, item.getBoundingClientRect(), big.getBoundingClientRect());
+          fly.pose(true);
+          fly.el.setAttribute("data-on", "");
+          big.style.visibility = "hidden";
+          fly.el.offsetWidth;
+        }
+        fly.el.setAttribute("data-back", "");
+        fly.pose(false);
         veil.removeAttribute("data-on");
         x.removeAttribute("data-on");
         cap.removeAttribute("data-on");
-        big.style.transform = rectFor(item.getBoundingClientRect(), big.getBoundingClientRect());
-        var done = false;
-        function finish() {
-          if (done) return;
-          done = true;
+        setTimeout(function () {
           item.style.visibility = "";
           veil.remove();
+          fly.el.remove();
           item.focus({ preventScroll: true });
-        }
-        big.addEventListener("transitionend", finish);
-        setTimeout(finish, 450);
+        }, 400);
       }
       shown = close;
       veil.addEventListener("click", close);

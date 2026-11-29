@@ -339,7 +339,11 @@
   .row-icons { display: flex; align-items: center; gap: 10px; color: var(--muted); opacity: 0; transform: translateX(-4px); transition: opacity 0.15s ease, transform 0.15s ease; }
   .row-icons svg { display: block; }
   .links.projects a:hover .row-icons,
-  .links.projects a:focus-visible .row-icons { opacity: 1; transform: none; }
+  .links.projects a:focus-visible .row-icons,
+  .links.projects a.armed .row-icons { opacity: 1; transform: none; }
+  /* touch: the first tap selects a project row (looks hovered), the second opens it */
+  .links.projects a[href] { -webkit-tap-highlight-color: transparent; }
+  .links.projects a.armed { background-color: var(--card-hover-bg); }
   .row-sub { font-size: 14px; line-height: 1.45; color: var(--muted); }
 
   /* Coming-soon tile: same shape as the others but inert and dimmed */
@@ -475,12 +479,49 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, var(--bg) 0%, transparent);
-    transition: background-color 300ms ease;
     cursor: zoom-out;
     -webkit-tap-highlight-color: transparent;
   }
-  .car-veil[data-on] { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+  /* the veil's colour fades by opacity alone (no repaint of the whole screen each frame) */
+  .car-dim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  .car-veil[data-on] .car-dim { opacity: 1; transition-duration: 400ms; }
+  .car-stage { position: relative; }
+
+  /* the stand-in that flies between the row and the enlarged card
+     (see flight() in card-stack.js): transform, opacity and clip-path only */
+  .car-fly { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
+  .car-fly > * {
+    position: fixed;
+    transform-origin: center;
+    will-change: transform, opacity;
+  }
+  .car-fly-card { overflow: hidden; background: #f4f4f4; will-change: transform, clip-path; }
+  .car-fly-tint { position: absolute; inset: 0; }
+  .car-fly-img { position: relative; transform-origin: center; will-change: transform; }
+  .car-fly-sh-row {
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 8px 18px -6px rgba(15, 23, 42, 0.16);
+  }
+  .car-fly-sh-big {
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 16px 40px -12px rgba(15, 23, 42, 0.25);
+  }
+  /* in: a soft spring-like ease-out; back: a little quicker */
+  .car-fly[data-on] > *, .car-fly[data-on] .car-fly-img, .car-fly[data-on] .car-fly-tint {
+    transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1),
+      clip-path 440ms cubic-bezier(0.32, 0.72, 0, 1),
+      -webkit-clip-path 440ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 440ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .car-fly[data-back] > *, .car-fly[data-back] .car-fly-img, .car-fly[data-back] .car-fly-tint {
+    transition-duration: 380ms;
+  }
   .car-big {
     /* taller than the row's square, so the phone in it can be bigger */
     width: calc(100vw - 32px);
@@ -489,8 +530,6 @@
     overflow: hidden;
     background: #f4f4f4;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 16px 40px -12px rgba(15, 23, 42, 0.25);
-    transform-origin: center;
-    transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .car-stage { display: flex; flex-direction: column; }
   /* same as the desktop title (.stk-cap): 14px, 18px under the photo, inset 4px, fades in after it lands */
@@ -512,7 +551,7 @@
   .car-x { position: fixed; top: 16px; right: 16px; width: 32px; height: 32px; }
   .car-x[data-on] { transition: opacity 250ms ease 200ms, transform 150ms ease; }
   @media (prefers-reduced-motion: reduce) {
-    .car-big { transition: none; }
+    .car-fly[data-on] > *, .car-fly[data-on] .car-fly-img, .car-fly[data-on] .car-fly-tint { transition-duration: 1ms; }
   }
 
   .stk {
@@ -1057,7 +1096,30 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (win.classList.contains('zoom')) zoom(false); else set(false); } });
     })();
   </script>
-  <script src="card-stack.js?v=15"></script>
+  <script>
+    // Project rows on a touch screen: the first tap selects the row (hover look and GitHub
+    // icon), a second tap on the same row opens GitHub. A tap anywhere else lets go of it.
+    // A mouse or keyboard still opens the link straight away.
+    (function () {
+      var armed = null, touch = false;
+      function disarm() { if (armed) { armed.classList.remove('armed'); armed = null; } }
+      document.addEventListener('pointerdown', function (e) {
+        touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+        if (armed && !armed.contains(e.target)) disarm();
+      }, true);
+      document.querySelectorAll('.links.projects a[href]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          if (!touch || armed === a) { disarm(); return; }
+          e.preventDefault();
+          disarm();
+          armed = a;
+          a.classList.add('armed');
+        });
+      });
+      window.addEventListener('pageshow', disarm);
+    })();
+  </script>
+  <script src="card-stack.js?v=16"></script>
   <script>CardStack(document.getElementById('card-stack'));</script>
 </body>
 </html>
