@@ -447,7 +447,8 @@
     gap: 12px;
     margin: -8px -16px -12px;
     /* side padding lets the first and last photo sit in the middle too */
-    padding: 8px calc((100cqw + 32px - 320px) / 2) 28px;
+    padding: 8px calc((100vw - min(380px, 88vw)) / 2) 28px;
+    padding: 8px calc((100cqw + 32px - min(380px, 88vw)) / 2) 28px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
@@ -455,7 +456,7 @@
   }
   .car::-webkit-scrollbar { display: none; }
   .car-item {
-    flex: 0 0 320px;
+    flex: 0 0 min(380px, 88vw);
     aspect-ratio: 1;
     scroll-snap-align: center;
     border-radius: 14px;
@@ -486,11 +487,11 @@
   .car-dim {
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    background: var(--bg);
     opacity: 0;
     transition: opacity 300ms ease;
   }
-  .car-veil[data-on] .car-dim { opacity: 1; transition-duration: 400ms; }
+  .car-veil[data-on] .car-dim { opacity: 0.94; transition-duration: 400ms; }
   .car-stage { position: relative; }
 
   /* the stand-in that flies between the row and the enlarged card
@@ -525,6 +526,7 @@
   .car-big {
     /* taller than the row's square, so the phone in it can be bigger */
     width: calc(100vw - 32px);
+    height: min(calc(100vh - 150px), calc((100vw - 32px) * 1.5));
     height: min(calc(100dvh - 150px), calc((100vw - 32px) * 1.5));
     border-radius: 18px;
     overflow: hidden;
@@ -548,10 +550,25 @@
   /* fills the card's height (the sides are only background) and is drawn
      a little larger again: MOCK in card-stack.js must match this scale */
   .car-big .stk-img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
-  .car-x { position: fixed; top: 16px; right: 16px; width: 32px; height: 32px; }
-  .car-x[data-on] { transition: opacity 250ms ease 200ms, transform 150ms ease; }
+  /* title on the left, a plain text Close on the right, same row */
+  .car-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 18px 4px 0; }
+  .car-bar .car-cap { margin: 0; }
+  .car-x {
+    padding: 8px 0 8px 12px; margin: -8px 0;
+    -webkit-appearance: none; appearance: none;
+    border: 0; background: none; font: inherit; font-size: 14px; line-height: 1.4;
+    color: var(--text); opacity: 0;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: opacity 150ms ease;
+  }
+  .car-x[data-on] { opacity: 0.6; transition: opacity 300ms ease 350ms; }
+  .car-x:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  /* reduced motion: no flying, just a quick fade in and out */
   @media (prefers-reduced-motion: reduce) {
     .car-fly[data-on] > *, .car-fly[data-on] .car-fly-img, .car-fly[data-on] .car-fly-tint { transition-duration: 1ms; }
+    .car-fly { opacity: 0; }
+    .car-fly[data-on] { opacity: 1; transition: opacity 250ms ease; }
+    .car-fly[data-back] { opacity: 0; }
   }
 
   .stk {
@@ -952,7 +969,7 @@
 
       <p class="bio">Product designer focused on crafting user-friendly, accessible experiences that drive business outcomes.</p>
 
-      <p class="about" data-nosnippet>I’m currently designing and building cold wallet products at <a class="ul" href="https://trezor.io/?srsltid=AYCX9vKeQ7JxZH_BCYArHZb3I7UJezW9_CRYFW1bv6s0LBB6jQKNwW0M" target="_blank" rel="noopener noreferrer">Trezor<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Visit site</span></span></a>. Before that, I shaped the shopping experience at <span class="ul" tabindex="0">Kiwi.com<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading Search and working on Booking, Ancillaries and Checkout initiatives.</span></span></span>. I was also the founding product designer for several products in the Self-Sovereign Identity and verifiable credentials space, and worked at design agencies helping well-known <span class="ul" tabindex="0">brands<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Opel, Allianz, Tcom, etc.</span></span></span> shape their digital presence.</p>
+      <p class="about" data-nosnippet>I’m currently designing and building cold wallet products at <a class="ul" href="https://trezor.io/?srsltid=AYCX9vKeQ7JxZH_BCYArHZb3I7UJezW9_CRYFW1bv6s0LBB6jQKNwW0M" target="_blank" rel="noopener noreferrer">Trezor<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading wallet onboarding, growth, device experience and core wallet flows.</span></span></a>. Before that, I shaped the shopping experience at <span class="ul" tabindex="0">Kiwi.com<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading Search and working on Booking, Ancillaries and Checkout initiatives.</span></span></span>. I was also the founding product designer for several products in the Self-Sovereign Identity and verifiable credentials space, and worked at design agencies helping well-known <span class="ul" tabindex="0">brands<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Opel, Allianz, Tcom, etc.</span></span></span> shape their digital presence.</p>
 
       <ul class="links">
         <li class="has-repos">
@@ -984,6 +1001,7 @@
       <ul class="links projects">
         <li><a href="https://github.com/mihovil-vargovic/plugin-file-organizer" target="_blank" rel="noopener noreferrer"><span class="row-head"><span class="row-title">plugin-file-organizer</span><span class="row-icons" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></span></span><span class="row-sub">Figma plugin that sets up standardized page structures for exploration and handoff files.</span></a></li>
         <li><a class="static demo-open" role="button" tabindex="0" aria-controls="demo" aria-expanded="false"><span class="row-title">plugin-string-tester</span><span class="row-sub">Figma plugin for previewing your designs in other languages.</span></a></li>
+        <li><a class="disabled" aria-disabled="true"><span class="row-title">plugin-flow-capture</span><span class="row-sub">Get production screens without plugging in a device or recreating the wallet experience.</span></a></li>
       </ul>
     </main>
   </div>

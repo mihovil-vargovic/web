@@ -1001,7 +1001,7 @@
        and opacity, and its outline is a clip-path, so the browser
        never re-lays out the page mid-flight and the whole thing
        runs on the compositor.
-       The photos are square. In the row a photo fills a 320px square.
+       The photos are square. In the row a photo fills a square up to 380px wide.
        In the tall card it fills the card's height (cover, so the
        sides are cropped) and is drawn MOCK times larger again (CSS).
        So the stand-in is one square the size of the photo at the big
@@ -1062,21 +1062,21 @@
       big.setAttribute("role", "img");
       big.setAttribute("aria-label", photo.alt);
       big.appendChild(image(photo, true));
-      var x = el("button", "stk-x car-x");
+      var x = el("button", "car-x");
       x.type = "button";
-      x.setAttribute("aria-label", "Close");
-      x.innerHTML =
-        '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+      x.textContent = "Close";
       /* the project's name under the photo, as on desktop */
       var stage = el("div", "car-stage");
       var cap = el("div", "car-cap");
       cap.textContent = photo.title || "";
       cap.setAttribute("aria-hidden", "true");
       stage.appendChild(big);
-      stage.appendChild(cap);
+      var bar = el("div", "car-bar");
+      bar.appendChild(cap);
+      bar.appendChild(x);
+      stage.appendChild(bar);
       veil.appendChild(dim);
       veil.appendChild(stage);
-      veil.appendChild(x);
       document.body.appendChild(veil);
 
       /* the big card waits hidden in its place while the stand-in flies there */
@@ -1141,6 +1141,7 @@
     }
     centre();
     requestAnimationFrame(centre);
+
     return function () { if (shown) shown(); track.remove(); };
   }
 
