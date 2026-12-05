@@ -972,7 +972,7 @@
      row that scrolls sideways and snaps, each one a little narrower
      than the screen so the next peeks in from the right. */
   function carousel(host) {
-    var arc = /[?&]arc\b/.test(location.search); /* experiment: overlapping cards on a curve */
+    var arc = !/[?&]classic\b/.test(location.search); /* overlapping cards on a curve; ?classic gives the plain row */
     var track = el("div", arc ? "car car-arc" : "car");
     PHOTOS.forEach(function (p) {
       var item = el("div", "car-item");
