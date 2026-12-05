@@ -984,160 +984,10 @@
         tilt.appendChild(img);
         item.appendChild(tilt);
       } else item.appendChild(img);
-      item.setAttribute("role", "button");
-      item.setAttribute("tabindex", "0");
-      item.setAttribute("aria-label", p.alt + ". Tap to enlarge");
-      /* click, not pointerdown: a swipe that scrolls the row fires no click */
-      item.addEventListener("click", function () { enlarge(item, p); });
-      item.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enlarge(item, p); }
-      });
       track.appendChild(item);
     });
     host.appendChild(track);
 
-    /* ── a photo tapped to look at ─────────────────────────────
-       It grows from where it sits in the row to as large as the
-       screen allows, over a veil of the page colour. A tap
-       anywhere, the × or Esc sends it back to its place. */
-    var shown = null;
-    /* ── the flight between the row and the enlarged card ──────
-       A stand-in flies between the two. It moves only by transform
-       and opacity, and its outline is a clip-path, so the browser
-       never re-lays out the page mid-flight and the whole thing
-       runs on the compositor.
-       The photos are square. In the row a photo fills a square up to 380px wide.
-       In the tall card it fills the card's height (cover, so the
-       sides are cropped) and is drawn MOCK times larger again (CSS).
-       So the stand-in is one square the size of the photo at the big
-       pose. At the row pose it is scaled down to the row square and
-       left unclipped. At the big pose it is clipped to the card and
-       the photo inside is scaled by MOCK. Both ends match their real
-       element pixel for pixel, so swapping them shows no jump.
-       Each end's shadow is its own layer, and the two cross-fade. */
-    var MOCK = 1.1;
-    function centreOf(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-    function flight(photo, from, to) {
-      var S = Math.max(to.width, to.height);
-      var c = centreOf(to), f = centreOf(from);
-      var wrap = el("div", "car-fly");
-      var shA = el("div", "car-fly-sh car-fly-sh-row");
-      var shB = el("div", "car-fly-sh car-fly-sh-big");
-      var card = el("div", "car-fly-card");
-      var tint = el("div", "car-fly-tint");
-      if (photo.bg) tint.style.backgroundColor = photo.bg;
-      var img = image(photo);
-      img.className = "stk-img car-fly-img";
-      card.appendChild(tint);
-      card.appendChild(img);
-      wrap.appendChild(shA);
-      wrap.appendChild(shB);
-      wrap.appendChild(card);
-      function box(e, r) {
-        e.style.left = r.left + "px"; e.style.top = r.top + "px";
-        e.style.width = r.width + "px"; e.style.height = r.height + "px";
-      }
-      box(card, { left: c.x - S / 2, top: c.y - S / 2, width: S, height: S });
-      box(shA, from);
-      box(shB, to);
-      var k = from.width / S;
-      var toRow = "translate(" + (f.x - c.x) + "px," + (f.y - c.y) + "px) scale(" + k + ")";
-      var toBig = "translate(" + (c.x - f.x) + "px," + (c.y - f.y) + "px) scale(" +
-        to.width / from.width + "," + to.height / from.height + ")";
-      var clipBig = "inset(" + (S - to.height) / 2 + "px " + (S - to.width) / 2 + "px round 18px)";
-      var clipRow = "inset(0px 0px round " + 14 / k + "px)";
-      function pose(big) {
-        card.style.transform = big ? "none" : toRow;
-        card.style.clipPath = card.style.webkitClipPath = big ? clipBig : clipRow;
-        img.style.transform = big ? "scale(" + MOCK + ")" : "none";
-        tint.style.opacity = big ? 1 : 0;
-        shA.style.transform = big ? toBig : "none";
-        shA.style.opacity = big ? 0 : 1;
-        shB.style.transform = big ? "none" : toRow.replace(/scale\(.*\)/, "scale(" + from.width / to.width + "," + from.height / to.height + ")");
-        shB.style.opacity = big ? 1 : 0;
-      }
-      document.body.appendChild(wrap);
-      return { el: wrap, card: card, pose: pose };
-    }
-    function enlarge(item, photo) {
-      if (shown) return;
-      var veil = el("div", "car-veil");
-      var dim = el("div", "car-dim");
-      var big = el("div", "car-big");
-      big.setAttribute("role", "img");
-      big.setAttribute("aria-label", photo.alt);
-      big.appendChild(image(photo, true));
-      var x = el("button", "car-x");
-      x.type = "button";
-      x.textContent = "Close";
-      /* the project's name under the photo, as on desktop */
-      var stage = el("div", "car-stage");
-      var cap = el("div", "car-cap");
-      cap.textContent = photo.title || "";
-      cap.setAttribute("aria-hidden", "true");
-      stage.appendChild(big);
-      var bar = el("div", "car-bar");
-      bar.appendChild(cap);
-      bar.appendChild(x);
-      stage.appendChild(bar);
-      veil.appendChild(dim);
-      veil.appendChild(stage);
-      document.body.appendChild(veil);
-
-      /* the big card waits hidden in its place while the stand-in flies there */
-      var to = big.getBoundingClientRect();
-      var fly = flight(photo, item.getBoundingClientRect(), to);
-      big.style.visibility = "hidden";
-      item.style.visibility = "hidden";
-      fly.pose(false);
-      fly.el.offsetWidth; /* commit the start pose before animating */
-      requestAnimationFrame(function () {
-        if (!fly) return;
-        fly.el.setAttribute("data-on", "");
-        fly.pose(true);
-        veil.setAttribute("data-on", "");
-        x.setAttribute("data-on", "");
-        if (cap.textContent) cap.setAttribute("data-on", "");
-      });
-      var landed = setTimeout(land, 460);
-      function land() {
-        if (!fly || !shown) return;
-        big.style.visibility = "";
-        fly.el.remove();
-        fly = null;
-      }
-
-      function onKey(e) { if (e.key === "Escape") close(); }
-      function close() {
-        if (!shown) return;
-        shown = null;
-        clearTimeout(landed);
-        document.removeEventListener("keydown", onKey);
-        /* still on its way in: turn the same flight around, from wherever it is */
-        if (!fly) {
-          fly = flight(photo, item.getBoundingClientRect(), big.getBoundingClientRect());
-          fly.pose(true);
-          fly.el.setAttribute("data-on", "");
-          big.style.visibility = "hidden";
-          fly.el.offsetWidth;
-        }
-        fly.el.setAttribute("data-back", "");
-        fly.pose(false);
-        veil.removeAttribute("data-on");
-        x.removeAttribute("data-on");
-        cap.removeAttribute("data-on");
-        setTimeout(function () {
-          item.style.visibility = "";
-          veil.remove();
-          fly.el.remove();
-          item.focus({ preventScroll: true });
-        }, 400);
-      }
-      shown = close;
-      veil.addEventListener("click", close);
-      document.addEventListener("keydown", onKey);
-      x.focus({ preventScroll: true });
-    }
     /* start on a middle photograph, not the first */
     function centre() {
       var item = track.children[Math.floor(PHOTOS.length / 2)];
@@ -1174,7 +1024,7 @@
       requestAnimationFrame(function () { requestAnimationFrame(arcLayout); });
       arcOff = function () { window.removeEventListener("resize", queue); };
     }
-    return function () { if (shown) shown(); if (arcOff) arcOff(); track.remove(); };
+    return function () { if (arcOff) arcOff(); track.remove(); };
   }
 
   /* host: an empty block element. A phone gets a smaller fan (see

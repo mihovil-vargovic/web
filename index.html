@@ -8,9 +8,9 @@
 
 <link rel="canonical" href="https://mihovilvargovic.com/">
 
-<link rel="icon" href="/favicon.ico?v=2" sizes="any">
-<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mihovil Vargović">
@@ -487,107 +487,6 @@
       0 1px 2px rgba(15, 23, 42, 0.1),
       0 8px 18px -6px rgba(15, 23, 42, 0.16);
   }
-  .car-item { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
-
-  /* a carousel photo tapped to enlarge: fills the screen over a page-coloured veil */
-  .car-veil {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: zoom-out;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* the veil's colour fades by opacity alone (no repaint of the whole screen each frame) */
-  .car-dim {
-    position: absolute;
-    inset: 0;
-    background: var(--bg);
-    opacity: 0;
-    transition: opacity 300ms ease;
-  }
-  .car-veil[data-on] .car-dim { opacity: 0.94; transition-duration: 400ms; }
-  .car-stage { position: relative; }
-
-  /* the stand-in that flies between the row and the enlarged card
-     (see flight() in card-stack.js): transform, opacity and clip-path only */
-  .car-fly { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
-  .car-fly > * {
-    position: fixed;
-    transform-origin: center;
-    will-change: transform, opacity;
-  }
-  .car-fly-card { overflow: hidden; background: #f4f4f4; will-change: transform, clip-path; }
-  .car-fly-tint { position: absolute; inset: 0; }
-  .car-fly-img { position: relative; transform-origin: center; will-change: transform; }
-  .car-fly-sh-row {
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 8px 18px -6px rgba(15, 23, 42, 0.16);
-  }
-  .car-fly-sh-big {
-    border-radius: 18px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 16px 40px -12px rgba(15, 23, 42, 0.25);
-  }
-  /* in: a soft spring-like ease-out; back: a little quicker */
-  .car-fly[data-on] > *, .car-fly[data-on] .car-fly-img, .car-fly[data-on] .car-fly-tint {
-    transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1),
-      clip-path 440ms cubic-bezier(0.32, 0.72, 0, 1),
-      -webkit-clip-path 440ms cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 440ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-  .car-fly[data-back] > *, .car-fly[data-back] .car-fly-img, .car-fly[data-back] .car-fly-tint {
-    transition-duration: 380ms;
-  }
-  .car-big {
-    /* taller than the row's square, so the phone in it can be bigger */
-    width: calc(100vw - 32px);
-    height: min(calc(100vh - 150px), calc((100vw - 32px) * 1.5));
-    height: min(calc(100dvh - 150px), calc((100vw - 32px) * 1.5));
-    border-radius: 18px;
-    overflow: hidden;
-    background: #f4f4f4;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 16px 40px -12px rgba(15, 23, 42, 0.25);
-  }
-  .car-stage { display: flex; flex-direction: column; }
-  /* same as the desktop title (.stk-cap): 14px, 18px under the photo, inset 4px, fades in after it lands */
-  .car-cap {
-    margin: 18px 4px 0;
-    min-height: 1.4em;
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--text);
-    pointer-events: none;
-    user-select: none;
-    opacity: 0;
-    transition: opacity 150ms ease;
-  }
-  .car-cap[data-on] { opacity: 1; transition: opacity 300ms ease 350ms; }
-  /* fills the card's height (the sides are only background) and is drawn
-     a little larger again: MOCK in card-stack.js must match this scale */
-  .car-big .stk-img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
-  /* title on the left, a plain text Close on the right, same row */
-  .car-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 18px 4px 0; }
-  .car-bar .car-cap { margin: 0; }
-  .car-x {
-    padding: 8px 0 8px 12px; margin: -8px 0;
-    -webkit-appearance: none; appearance: none;
-    border: 0; background: none; font: inherit; font-size: 14px; line-height: 1.4;
-    color: var(--text); opacity: 0;
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-    transition: opacity 150ms ease;
-  }
-  .car-x[data-on] { opacity: 0.6; transition: opacity 300ms ease 350ms; }
-  .car-x:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  /* reduced motion: no flying, just a quick fade in and out */
-  @media (prefers-reduced-motion: reduce) {
-    .car-fly[data-on] > *, .car-fly[data-on] .car-fly-img, .car-fly[data-on] .car-fly-tint { transition-duration: 1ms; }
-    .car-fly { opacity: 0; }
-    .car-fly[data-on] { opacity: 1; transition: opacity 250ms ease; }
-    .car-fly[data-back] { opacity: 0; }
-  }
-
   .stk {
     z-index: 2;
     /* ── Bencho's tokens, mapped to this site ─────────────────
@@ -1174,7 +1073,7 @@
       window.addEventListener('pageshow', disarm);
     })();
   </script>
-  <script src="card-stack.js?v=17"></script>
+  <script src="card-stack.js?v=18"></script>
   <script>CardStack(document.getElementById('card-stack'));</script>
 </body>
 </html>
