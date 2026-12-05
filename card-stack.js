@@ -972,13 +972,18 @@
      row that scrolls sideways and snaps, each one a little narrower
      than the screen so the next peeks in from the right. */
   function carousel(host) {
-    var track = el("div", "car");
+    var arc = /[?&]arc\b/.test(location.search); /* experiment: overlapping cards on a curve */
+    var track = el("div", arc ? "car car-arc" : "car");
     PHOTOS.forEach(function (p) {
       var item = el("div", "car-item");
       var img = image(p);
       img.alt = p.alt;
       img.loading = "lazy";
-      item.appendChild(img);
+      if (arc) {
+        var tilt = el("div", "car-tilt");
+        tilt.appendChild(img);
+        item.appendChild(tilt);
+      } else item.appendChild(img);
       item.setAttribute("role", "button");
       item.setAttribute("tabindex", "0");
       item.setAttribute("aria-label", p.alt + ". Tap to enlarge");
@@ -1142,7 +1147,34 @@
     centre();
     requestAnimationFrame(centre);
 
-    return function () { if (shown) shown(); track.remove(); };
+    /* arc: each card is tilted, dropped and shrunk by its distance from the
+       middle, and the nearest card sits on top. Transforms only. */
+    var arcOff = null;
+    if (arc) {
+      var tilts = [].slice.call(track.querySelectorAll(".car-tilt"));
+      var items = [].slice.call(track.children);
+      var queued = false;
+      var arcLayout = function () {
+        queued = false;
+        var half = track.clientWidth / 2;
+        var mid = track.scrollLeft + half;
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var d = (it.offsetLeft + it.offsetWidth / 2 - mid) / half;
+          if (d > 1.4) d = 1.4; else if (d < -1.4) d = -1.4;
+          var a = Math.abs(d);
+          tilts[i].style.transform = "translateY(" + (d * d * 16).toFixed(1) + "px) rotate(" +
+            (d * 9).toFixed(2) + "deg) scale(" + (1 - Math.min(a, 1.2) * 0.1).toFixed(3) + ")";
+          it.style.zIndex = String(100 - Math.round(a * 10));
+        }
+      };
+      var queue = function () { if (!queued) { queued = true; requestAnimationFrame(arcLayout); } };
+      track.addEventListener("scroll", queue, { passive: true });
+      window.addEventListener("resize", queue);
+      requestAnimationFrame(function () { requestAnimationFrame(arcLayout); });
+      arcOff = function () { window.removeEventListener("resize", queue); };
+    }
+    return function () { if (shown) shown(); if (arcOff) arcOff(); track.remove(); };
   }
 
   /* host: an empty block element. A phone gets a smaller fan (see

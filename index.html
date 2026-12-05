@@ -153,10 +153,10 @@
     position: absolute;
     left: 50%;
     bottom: calc(100% + 2px);
-    transform: translate(-50%, 8px) scale(0.85);
+    transform: translate(calc(-50% + var(--tip-shift, 0px)), 8px) scale(0.85);
     transform-origin: 50% 100%;
     width: max-content;
-    max-width: 320px;
+    max-width: min(320px, calc(100vw - 24px));
     padding: 12px 16px;
     border-radius: 16px;
     background: var(--tip-bg);
@@ -174,7 +174,7 @@
   .ul:focus-visible .tip,
   .ul.open .tip {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translate(calc(-50% + var(--tip-shift, 0px)), 0) scale(1);
     /* Enter: pops up from the word with a slight overshoot */
     transition: opacity 0.15s ease-out, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -470,6 +470,23 @@
       0 8px 18px -6px rgba(15, 23, 42, 0.16);
   }
   .car-item .stk-img { pointer-events: none; }
+
+  /* EXPERIMENT (?arc): overlapping cards on a gentle curve. The item is only a
+     layout slot; the inner .car-tilt carries the look and is tilted, lowered and
+     scaled from its distance to the middle of the screen (see arcLayout() in
+     card-stack.js). */
+  .car-arc { --cw: min(320px, 80vw); position: relative; gap: 0; margin-top: -8px; margin-bottom: -12px; padding: 40px calc((100cqw + 32px - var(--cw)) / 2) 64px; }
+  .car-arc .car-item { flex: 0 0 var(--cw); aspect-ratio: 2 / 3; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+  .car-arc .car-item + .car-item { margin-left: calc(var(--cw) * -0.3); }
+  .car-tilt {
+    width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #f4f4f4;
+    transform-origin: 50% 100%;
+    will-change: transform;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.035),
+      0 1px 2px rgba(15, 23, 42, 0.1),
+      0 8px 18px -6px rgba(15, 23, 42, 0.16);
+  }
   .car-item { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 
   /* a carousel photo tapped to enlarge: fills the screen over a page-coloured veil */
@@ -1060,6 +1077,26 @@
       li.addEventListener('pointermove', place);
       window.addEventListener('resize', measure);
       window.addEventListener('scroll', measure, { passive: true });
+    })();
+  </script>
+  <script>
+    // Tooltips: slide sideways when centred on the word would run off the screen edge.
+    (function () {
+      var uls = document.querySelectorAll('.ul');
+      function fit(ul) {
+        var tip = ul.querySelector('.tip');
+        if (!tip) return;
+        var a = ul.getBoundingClientRect(), w = tip.offsetWidth, vw = document.documentElement.clientWidth, m = 12;
+        var left = a.left + a.width / 2 - w / 2;
+        var clamped = Math.max(m, Math.min(left, vw - m - w));
+        tip.style.setProperty('--tip-shift', (clamped - left) + 'px');
+      }
+      uls.forEach(function (ul) {
+        ['pointerenter', 'focus', 'click', 'touchstart'].forEach(function (t) {
+          ul.addEventListener(t, function () { fit(ul); }, { passive: true });
+        });
+      });
+      window.addEventListener('resize', function () { uls.forEach(fit); });
     })();
   </script>
   <script>
