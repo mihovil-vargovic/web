@@ -58,6 +58,8 @@
 <link rel="preload" as="image" type="image/webp" href="images/kwi-1.webp">
 <link rel="preload" as="image" type="image/webp" href="images/clvrlst.webp">
 <link rel="preload" as="image" type="image/webp" href="images/opl.webp">
+<link rel="preload" as="image" type="image/webp" href="images/hlo.webp">
+<link rel="preload" as="image" type="image/webp" href="images/gmbld-2.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- loaded without blocking the first paint; the system font shows until Inter arrives -->
@@ -414,7 +416,8 @@
     object-fit: cover;
   }
   @media (max-width: 680px) {
-    .demo, .demo.zoom { left: 16px; right: 16px; bottom: 16px; width: auto; }
+    /* phone: keep clear of the iOS home indicator / Safari toolbar */
+    .demo, .demo.zoom { left: 16px; right: 16px; bottom: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); width: auto; }
     .demo-zoom { display: none !important; }
     .demo video, .demo.zoom video { cursor: default; }
   }
@@ -885,7 +888,7 @@
 
       <p class="bio">Product designer focused on crafting user-friendly, accessible experiences that drive business outcomes.</p>
 
-      <p class="about" data-nosnippet>I’m currently designing and building cold wallet products at <a class="ul" href="https://trezor.io/?srsltid=AYCX9vKeQ7JxZH_BCYArHZb3I7UJezW9_CRYFW1bv6s0LBB6jQKNwW0M" target="_blank" rel="noopener noreferrer">Trezor<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading wallet onboarding, growth, device experience and core wallet flows.</span></span></a>. Before that, I shaped the shopping experience at <span class="ul" tabindex="0">Kiwi.com<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading Search and working on Booking, Ancillaries and Checkout initiatives.</span></span></span>. I was also the founding product designer for several products in the Self-Sovereign Identity and verifiable credentials space, and worked at design agencies helping well-known <span class="ul" tabindex="0">brands<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Opel, Allianz, Tcom, etc.</span></span></span> shape their digital presence.</p>
+      <p class="about" data-nosnippet>I’m currently designing and building cold wallet products at <a class="ul" href="https://trezor.io/?srsltid=AYCX9vKeQ7JxZH_BCYArHZb3I7UJezW9_CRYFW1bv6s0LBB6jQKNwW0M" target="_blank" rel="noopener noreferrer">Trezor<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading onboarding, activation and growth for Trezor Suite and the device.</span></span></a>. Before that, I shaped the shopping experience at <span class="ul" tabindex="0">Kiwi.com<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Leading Search and working on Booking, Ancillaries and Checkout initiatives.</span></span></span>. I was also the founding product designer for several products in the Self-Sovereign Identity and verifiable credentials space, and worked at design agencies helping well-known <span class="ul" tabindex="0">brands<span class="tip" role="tooltip" data-nosnippet><span class="tip-text">Opel, Allianz, Tcom, etc.</span></span></span> shape their digital presence.</p>
 
       <ul class="links">
         <li class="has-repos">
@@ -1073,7 +1076,7 @@
       window.addEventListener('pageshow', disarm);
     })();
   </script>
-  <script src="card-stack.js?v=18"></script>
+  <script src="card-stack.js?v=22"></script>
   <script>CardStack(document.getElementById('card-stack'));</script>
 </body>
 </html>

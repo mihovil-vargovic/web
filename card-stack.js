@@ -219,7 +219,7 @@
   var BEAT = 55;
 
   /* the most cards the fan is ever asked to hold. */
-  var MAX = 6;
+  var MAX = 8;
 
   /* ── the disagreement, written down ────────────────────────
      Five columns per card, all in -1..1, all multiplied by
@@ -240,6 +240,8 @@
     { rot: 0.47, dx: -0.31, dy: -0.63, beat: -0.18, tune: 0.58 },
     { rot: -0.91, dx: -0.72, dy: 0.19, beat: 0.52, tune: -0.36 },
     { rot: 0.36, dx: 0.24, dy: -0.47, beat: -0.66, tune: 0.27 },
+    { rot: -0.55, dx: -0.38, dy: 0.44, beat: 0.29, tune: -0.51 },
+    { rot: 0.69, dx: 0.57, dy: -0.21, beat: -0.39, tune: 0.42 },
   ];
 
   /* ── the room the block keeps, and it is ARITHMETIC ────────
@@ -287,7 +289,7 @@
        the cards read as separate cards rather than one stack */
     REST = phone ? 1 : 0.95;
     LIFT = Math.round(20 * k);
-    ARC = phone ? 12 : 14;
+    ARC = phone ? 12 : 21; /* 8 cards: a wider arc so each shows more of itself */
     MOST = (ARC / 2) * (1 + RAGGED);
     /* how far the end card's centre swings, and how far the arc
        carries it down */
@@ -329,6 +331,8 @@
     { src: "images/kwi-1.webp", bg: "#e3f4f7", alt: "Mobile activity screen with a ring chart of hours by category", title: "Cleverest" },
     { src: "images/clvrlst.webp", bg: "#e3f3f7", alt: "Mobile mood picker screen with a smiling bowl", title: "Cleverest" },
     { src: "images/opl.webp", bg: "#f7f4e3", alt: "Mobile car financing offer screen", title: "Opel Autobörse" },
+    { src: "images/hlo.webp", bg: "#eceefb", alt: "Mobile screen showing nearby people as avatars around a glowing circle", title: "Heallo" },
+    { src: "images/gmbld-2.webp", bg: "#e8e1ea", alt: "Mobile breathing exercise screen with an exhale progress bar over a sunset field", title: "In progress" },
   ];
 
   /* ── a card taken out to look at ───────────────────────────
@@ -379,7 +383,7 @@
     var spread = opts.spread == null ? 85 : opts.spread; /* how wide the fan opens, 0..100 */
     var bounce = opts.bounce == null ? 5 : opts.bounce; /* the spring, 0..100 */
     var scatter = opts.scatter == null ? 0 : opts.scatter; /* how much the pile and the fan disagree with themselves */
-    var count = opts.count == null ? MAX : opts.count; /* how many cards, 3..6 */
+    var count = opts.count == null ? MAX : opts.count; /* how many cards, 3..8 */
     var corner = opts.corner == null ? 14 : opts.corner; /* the card's corner, px */
 
     var n = clamp(Math.round(count), 3, MAX);
@@ -1004,25 +1008,39 @@
       var tilts = [].slice.call(track.querySelectorAll(".car-tilt"));
       var items = [].slice.call(track.children);
       var queued = false;
+      var centres = [], lastZ = [], lastT = [];
+      /* measure once (and on resize), not on every scroll frame: reading
+         offsetLeft during momentum scrolling forces layout in Safari */
+      var measureArc = function () {
+        for (var i = 0; i < items.length; i++) {
+          centres[i] = items[i].offsetLeft + items[i].offsetWidth / 2;
+          lastZ[i] = lastT[i] = null;
+        }
+      };
       var arcLayout = function () {
         queued = false;
         var half = track.clientWidth / 2;
         var mid = track.scrollLeft + half;
         for (var i = 0; i < items.length; i++) {
-          var it = items[i];
-          var d = (it.offsetLeft + it.offsetWidth / 2 - mid) / half;
+          var d = (centres[i] - mid) / half;
           if (d > 1.4) d = 1.4; else if (d < -1.4) d = -1.4;
           var a = Math.abs(d);
-          tilts[i].style.transform = "translateY(" + (d * d * 16).toFixed(1) + "px) rotate(" +
+          /* cards well off-screen are left alone */
+          if (a >= 1.4 && lastT[i] !== null) continue;
+          var t = "translate3d(0," + (d * d * 16).toFixed(1) + "px,0) rotate(" +
             (d * 9).toFixed(2) + "deg) scale(" + (1 - Math.min(a, 1.2) * 0.1).toFixed(3) + ")";
-          it.style.zIndex = String(100 - Math.round(a * 10));
+          if (t !== lastT[i]) { tilts[i].style.transform = t; lastT[i] = t; }
+          var z = 100 - Math.round(a * 10);
+          if (z !== lastZ[i]) { items[i].style.zIndex = String(z); lastZ[i] = z; }
         }
       };
       var queue = function () { if (!queued) { queued = true; requestAnimationFrame(arcLayout); } };
+      var onResize = function () { measureArc(); queue(); };
       track.addEventListener("scroll", queue, { passive: true });
-      window.addEventListener("resize", queue);
-      requestAnimationFrame(function () { requestAnimationFrame(arcLayout); });
-      arcOff = function () { window.removeEventListener("resize", queue); };
+      window.addEventListener("resize", onResize);
+      measureArc();
+      requestAnimationFrame(function () { measureArc(); requestAnimationFrame(arcLayout); });
+      arcOff = function () { window.removeEventListener("resize", onResize); };
     }
     return function () { if (arcOff) arcOff(); track.remove(); };
   }
